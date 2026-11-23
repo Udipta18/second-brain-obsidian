@@ -54,7 +54,9 @@ Length: about 4–5 minutes including the demo. Priya hands over before this par
 >
 > Along with KT sessions, it makes onboarding smoother for everyone.
 >
-> That's it from my side. Thank you. Over to you, Priya.
+> That's all from my side. Thank you so much for your time and attention. I'd be very happy to answer any questions you may have, either now or after the session, whichever works best for you.
+>
+> Thank you. Over to you, Priya.
 
 ---
 
