@@ -1,50 +1,69 @@
 # Codebase to Course: demo script
 
-Speaker script for the client demo of the **codebase-to-course** AI skill.
+Speaker script for the client demo (PUNE - API client demo) of the **codebase-to-course** AI skill built with Ariadne V4.
+Speaker: Udipta, developer, Wealth Management API team.
 Length: about 4–5 minutes including the demo. Priya hands over before this part.
 
 ---
 
-## 1. Handoff and intro (about 15 seconds)
+## 1. Intro (PPT on screen)
 
 > Thanks, Priya.
 >
-> In this part, I'll walk you through one of our AI use cases: turning a codebase into a course. First, I'll explain the problem, and then how we're solving it with the help of AI.
+> Hi everyone, I'm Udipta. I work as a developer in the Wealth Management API team and have 5 years of IT experience.
+>
+> Today, I'll show you how we turn a codebase into an AI-generated course using Ariadne V4. First, I'll explain how we do this today without AI, and then how Ariadne V4 changes the approach.
 
-## 2. The problem (about 45 seconds)
+## 2. How it's done today, without AI
 
 > When a new joiner comes into a team, we usually do KT sessions, where a senior walks them through the codebase.
 >
-> KT sessions are a great way for a senior to share their knowledge of the codebase. But a codebase is a lot to take in at once, and it's hard to measure how much of it has really been absorbed. Naturally, a new joiner comes back with follow-up questions, and it takes a few iterations to get fully comfortable with the codebase. So we asked ourselves: how can we make this process even smoother for both the senior and the new joiner?
+> KT sessions are a great way for a senior to share their knowledge. But a codebase is a lot to take in at once, and it's hard to measure how much of it has really been absorbed. Naturally, a new joiner comes back with follow-up questions, and it takes a few iterations to get fully comfortable with the codebase. So we asked ourselves: how can we make this process even smoother for both the senior and the new joiner?
 
-## 3. The AI solution (about 45 seconds)
+## 3. How Ariadne V4 / AI changes the approach
 
-> So we built an AI skill to support this. You point it at a codebase, it scans the whole thing, and it generates a structured course: an overview of the architecture, the key modules, how the main flows work.
+> So we built a custom skill in Ariadne V4 to support this. You point it at a codebase, it scans the whole thing, and it generates a structured course: an overview of the architecture, the key modules, and how the main flows work.
 >
 > And at the end of each section, it creates quiz questions. So the new joiner can learn at their own pace, go back to any module whenever they need to, and test themselves as they go. The quiz shows them right away which areas they've understood well and which ones need a bit more focus. So when they do reach out to the senior, they come with specific, focused questions, which makes those conversations much more productive.
 >
-> Let me show you.
+> Let me show you how it works.
 
-## 4. Demo (about 2.5 minutes)
+## 4. Demo (switch from PPT to your screen)
 
-1. Show the codebase briefly, so the client sees it's real.
-2. Show how the skill is triggered (one command or prompt).
-3. Switch to a course that was already generated. Don't wait for a live scan.
-4. Click through one or two modules.
-5. Answer one quiz question, getting one wrong on purpose. Say:
-   *"See, now I know exactly which module to revisit."*
+> This is the Ariadne V4 setup. And here is the custom skill I created, with the instructions that tell it how to build the course.
+>
+> To run it, I just point it at the codebase like this.
+>
+> Since scanning a full codebase takes a few minutes, I ran it beforehand. Here's the course it generated.
 
-## 5. Closing and handoff (about 20 seconds)
+*(Click through one or two modules.)*
 
-> So along with the KT session, the new joiner now has a self-paced course they can revisit anytime, and a simple way to check their understanding. It makes onboarding smoother for everyone.
+> And here's the quiz at the end of a section.
+
+*(Answer one question wrong on purpose.)*
+
+> See, now I know exactly which module to revisit.
+
+## 5. Close with key benefits
+
+> So to sum up, this gives us three key benefits:
+>
+> - **Reduced manual effort:** seniors spend less time repeating the same explanations.
+> - **Consistency:** every new joiner gets the same complete, structured material.
+> - **Best practices across teams:** any team can run this skill on their own codebase and onboard people the same way.
+>
+> Along with KT sessions, it makes onboarding smoother for everyone.
 >
 > That's it from my side. Thank you. Over to you, Priya.
 
 ---
 
-## Tone notes
+## Reminders (from Priya's checklist)
 
-- Keep it positive: KT sessions and seniors are valuable. The AI course **supports** KT, it doesn't replace it.
-- Avoid words like "one-way", "slow", "expensive" or "instead of KT".
-- If asked about accuracy: the senior reviews the generated course, so they move from explaining everything to reviewing it.
-- Pause briefly after "Thanks, Priya" and nod to Priya on the final handoff.
+- Stable internet and power backup; camera on throughout, lighting checked.
+- Start with the PPT, then switch to sharing the demo from your system.
+- Run the skill beforehand and show the completed output.
+- Keep it positive: the AI course **supports** KT sessions, it doesn't replace them.
+- If asked about accuracy: the senior reviews the generated course.
+- During Q&A, let the person finish the question before answering.
+- Speak slowly, clearly and loudly enough for everyone to follow.
