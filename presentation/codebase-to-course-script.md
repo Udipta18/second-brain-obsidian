@@ -18,7 +18,7 @@ Length: about 4–5 minutes including the demo. Priya hands over before this par
 
 > When a new joiner comes into a team, we usually do KT sessions, where a senior walks them through the codebase.
 >
-> KT sessions are a great way for a senior to share their knowledge. But a codebase is a lot to take in at once, and it's hard to measure how much of it has really been absorbed. Naturally, a new joiner comes back with follow-up questions, and it takes a few iterations to get fully comfortable with the codebase. So we asked ourselves: how can we make this process even smoother for both the senior and the new joiner?
+> KT sessions are a great way for a senior to share their knowledge. But every codebase has a lot of depth, and it's natural that some of it takes time to fully sink in. Getting completely comfortable usually happens gradually, over a few rounds of learning and exploring the code. So we asked ourselves: how can we make this learning journey even smoother for both the senior and the new joiner?
 
 ## 3. How Ariadne V4 / AI changes the approach
 
