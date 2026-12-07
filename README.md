@@ -28,6 +28,8 @@ linked across chats and projects, the way neurons link memories in a brain.
 | `copilot-user-prompts/log.prompt.md` | `/log` command | ⚪ Optional |
 | `copilot-user-prompts/capture.prompt.md` | `/capture` command | ⚪ Optional |
 | `copilot-user-prompts/connect.prompt.md` | `/connect` command | ⚪ Optional |
+| `.github/skills/jira-ticket-analysis/SKILL.md` | Jira ticket -> code impact analysis (Jira + Bitbucket MCP) | ⚪ Optional |
+| `copilot-user-prompts/analyze.prompt.md` | `/analyze` command for the ticket analysis skill | ⚪ Optional |
 | `vault-template/` | Folders, note templates and `Home.md` | ⚪ Optional (an empty folder works) |
 | `presentation/second-brain-talk.html` | 10-slide talk explaining the idea | 🟠 For presenting |
 | `presentation/second-brain-usecase-slide.html` | One-slide summary: without vs with a second brain | 🟠 For presenting |
@@ -162,6 +164,37 @@ Without the commands, plain words work too:
 
 **Which model:** Sonnet for `/recall`, `/log`, `/capture`. Opus for the weekly `/connect`,
 since it's better at spotting related notes.
+
+---
+
+## 🔍 Jira ticket analysis (optional)
+
+A second skill that gives a first-pass analysis of a Jira ticket before you start coding.
+It reads the ticket with the **Jira MCP**, finds the code with the **Bitbucket MCP**, and
+reports what to change, where, risks, tests and open questions for the PO. It is
+read-only: it asks before posting anything to Jira and never changes code.
+
+**Needs:** a Jira MCP and a Bitbucket MCP connected in VS Code. Results are best when the
+Bitbucket MCP can search code and commit messages.
+
+**Install:** same as Step 2 and Step 4 above, with these names:
+
+| What | Path or name | Copy from |
+|---|---|---|
+| Skill | `.copilot/skills/jira-ticket-analysis/SKILL.md` | [SKILL.md](.github/skills/jira-ticket-analysis/SKILL.md) |
+| Command | `analyze` | [analyze.prompt.md](copilot-user-prompts/analyze.prompt.md) |
+
+**Use:**
+
+| Command | What you get |
+|---|---|
+| `/analyze PAY-1300` | Files to change with confidence, impact map, approach, tests, risks, open questions, size estimate |
+| `/analyze PAY-1300 PAY-1301 PAY-1302` | Sprint mode: a short analysis per ticket plus a table of files more than one ticket touches |
+| `/analyze backtest PAY-1200` | Runs on a finished ticket without looking at its PR, then scores the prediction against the real PR |
+
+> [!TIP]
+> For a demo, start with `backtest` on an old ticket: a score like "found 7 of the 8
+> files" is the quickest way to show it works.
 
 ---
 
