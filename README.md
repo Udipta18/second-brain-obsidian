@@ -33,6 +33,7 @@ linked across chats and projects, the way neurons link memories in a brain.
 | `vault-template/` | Folders, note templates and `Home.md` | ⚪ Optional (an empty folder works) |
 | `presentation/second-brain-talk.html` | 10-slide talk explaining the idea | 🟠 For presenting |
 | `presentation/second-brain-usecase-slide.html` | One-slide summary: without vs with a second brain | 🟠 For presenting |
+| `presentation/legacy-code-analysis-skill.html` | 6-slide talk on the ticket analysis skill and the custom Bitbucket MCP | 🟠 For presenting |
 | `tools/link_doctor.py` | Link checker you can run by hand. The skill never runs it | ⚪ Optional |
 
 > [!IMPORTANT]
@@ -251,3 +252,9 @@ and the four commands. All images are inside the file.
 To present: clone or pull the repo, double-click the file to open it in Chrome or Edge.
 (github.com shows only the code.) Use the arrow keys or Space to move, and press **E**
 to edit any text.
+
+`presentation/legacy-code-analysis-skill.html` is a 6-slide talk on the
+[Jira ticket analysis](#-jira-ticket-analysis-optional) skill: the treasure hunt across
+Jira, Confluence and Bitbucket, the missing Bitbucket MCP, the custom Python MCP server
+we built, the skill's five steps, and what you get. Open it the same way. You can also
+click (right side forward, left side back) or use the ← → buttons at the bottom.

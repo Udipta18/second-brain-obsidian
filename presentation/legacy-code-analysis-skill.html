@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket in. Change plan out. Legacy code analysis skill</title>
+<!-- Fonts: Bricolage Grotesque for headlines and text, JetBrains Mono for labels and diagrams -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* ===========================================
+   THEME: BLUEPRINT
+   Ink-navy grid paper, chalk text, one lime accent for "what we built",
+   and a coral warning colour used only for "what was missing".
+   Change these variables to change the whole look.
+   =========================================== */
+:root {
+    --stage-bg: #08111D;
+    --slide-bg: #0C1726;
+    --bg: #0C1726;
+    --panel: #0F1E32;
+    --chalk: #E8EEF2;
+    --soft: #9FB3C8;
+    --line: #2A4260;
+    --grid: rgba(159, 179, 200, 0.07);
+    --lime: #C6F432;
+    --warn: #FF8A65;
+
+    --font-text: 'Bricolage Grotesque', Georgia, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+    --pad: 128px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE (viewport-base.css, included in full)
+   =========================================== */
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+
+/* ===========================================
+   BLUEPRINT BACKGROUND (every slide)
+   =========================================== */
+.slide {
+    font-family: var(--font-text); color: var(--chalk);
+    background:
+        radial-gradient(ellipse at 78% 50%, rgba(198, 244, 50, 0.07) 0%, transparent 45%),
+        linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 48px 48px,
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 48px 48px,
+        var(--slide-bg);
+}
+.mono { font-family: var(--font-mono); }
+
+/* ===========================================
+   CHROME: lime eyebrow top-left, mono footer
+   =========================================== */
+.eyebrow { position: absolute; left: var(--pad); top: 96px; font-family: var(--font-mono); font-size: 24px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lime); }
+.foot { position: absolute; left: var(--pad); right: var(--pad); bottom: 64px; display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 22px; color: var(--soft); }
+.foot b { color: var(--lime); font-weight: 400; }
+
+/* ===========================================
+   TYPE ROLES
+   =========================================== */
+.title { font-size: 84px; line-height: 1.02; font-weight: 800; letter-spacing: -0.03em; }
+.lead { font-size: 32px; line-height: 1.45; font-weight: 400; color: var(--soft); }
+.hl { background: var(--lime); color: var(--bg); padding: 0 16px; margin-left: -16px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.hl.inline { margin-left: 8px; }
+.lbl { font-family: var(--font-mono); font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); }
+.note { font-size: 26px; line-height: 1.45; color: var(--soft); }
+.tags { display: flex; flex-wrap: wrap; gap: 14px; }
+.tag { font-family: var(--font-mono); font-size: 20px; letter-spacing: 0.08em; color: var(--chalk); background: var(--panel); border: 1px solid var(--line); padding: 8px 16px; }
+
+/* ===========================================
+   SCHEMATIC PARTS (SVG): nodes, hub, connectors
+   pathLength="1" on every connector so one draw animation fits all
+   =========================================== */
+svg text { font-family: var(--font-mono); }
+.n rect { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
+.n .t { fill: var(--chalk); font-size: 24px; }
+.n .s { fill: var(--soft); font-size: 18px; }
+.n.lime rect { stroke: var(--lime); }
+.n.warn rect { stroke: var(--warn); }
+.hub circle { fill: var(--panel); stroke: var(--chalk); stroke-width: 2; }
+.hub .t { fill: var(--chalk); font-size: 24px; }
+.hub .s { fill: var(--soft); font-size: 18px; }
+.ok { stroke: var(--soft); stroke-width: 3; fill: none; }
+.gap { stroke: var(--warn); stroke-width: 3; stroke-dasharray: 10 12; fill: none; }
+.hand { stroke: var(--soft); stroke-width: 2; stroke-dasharray: 6 10; fill: none; }
+.built { stroke: var(--lime); stroke-width: 5; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.lime-text { fill: var(--lime); font-size: 20px; }
+.warn-text { fill: var(--warn); font-size: 20px; }
+
+/* Connector and label motion: one-shot, replays when the slide becomes .visible */
+.slide.visible .built { animation-name: draw; animation-duration: 1.1s; animation-timing-function: var(--ease); animation-fill-mode: forwards; }
+.slide.visible .gap.fades { animation-name: fade; animation-duration: 0.4s; animation-fill-mode: forwards; }
+.pop { opacity: 0; }
+.slide.visible .pop { animation-name: show; animation-duration: 0.5s; animation-fill-mode: forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fade { to { opacity: 0; } }
+@keyframes show { to { opacity: 1; } }
+
+/* ===========================================
+   SLIDE 1: COVER
+   =========================================== */
+.cover h1 { position: absolute; left: var(--pad); top: 290px; width: 920px; font-size: 100px; line-height: 0.98; font-weight: 800; letter-spacing: -0.03em; }
+.cover h1 .nowrap { white-space: nowrap; }
+.cover .lead { position: absolute; left: var(--pad); top: 560px; width: 820px; }
+.cover .schem { position: absolute; left: 1060px; top: 150px; }
+
+/* ===========================================
+   SLIDE 2: THE PROBLEM
+   =========================================== */
+.problem .title { position: absolute; left: var(--pad); top: 190px; width: 1400px; }
+.problem .lead { position: absolute; left: var(--pad); top: 400px; width: 1300px; }
+.problem .diagram { position: absolute; left: var(--pad); top: 540px; }
+
+/* ===========================================
+   SLIDE 3: THE GAP
+   =========================================== */
+.gapslide .state { position: absolute; left: var(--pad); top: 300px; width: 940px; font-size: 72px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; }
+.gapslide .state .dim { color: var(--soft); }
+.gapslide .state > span { display: block; }
+.gapslide .warnnote { position: absolute; left: var(--pad); top: 530px; width: 820px; font-family: var(--font-mono); font-size: 24px; line-height: 1.5; color: var(--warn); }
+.gapslide .schem { position: absolute; left: 1060px; top: 150px; }
+
+/* ===========================================
+   SLIDE 4: THE BUILD
+   =========================================== */
+.build .title { position: absolute; left: var(--pad); top: 190px; width: 1664px; }
+.build .lead { position: absolute; left: var(--pad); top: 310px; width: 1320px; }
+.build .arch { position: absolute; left: var(--pad); top: 480px; }
+.tool .t { fill: var(--chalk); font-family: var(--font-text); font-size: 34px; font-weight: 700; }
+.tool .s { fill: var(--soft); font-size: 19px; }
+
+/* ===========================================
+   SLIDE 5: THE FLOW (HTML pipeline)
+   =========================================== */
+.flow .title { position: absolute; left: var(--pad); top: 180px; width: 1664px; }
+.chain { position: absolute; left: var(--pad); right: var(--pad); top: 420px; display: grid; grid-template-columns: 1fr 56px 1fr 56px 1fr 56px 1fr 56px 1fr; }
+.box { background: var(--panel); border: 2px solid var(--line); padding: 30px 24px; min-height: 330px; display: flex; flex-direction: column; }
+.box .lbl { font-size: 17px; letter-spacing: 0.1em; white-space: nowrap; }
+.box h3 { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; margin: 18px 0 14px; }
+.box .note { font-size: 24px; }
+.box .cmd { font-family: var(--font-mono); font-size: 28px; line-height: 1.3; color: var(--chalk); margin: 18px 0 14px; }
+.box.ours { border-color: var(--lime); }
+.box.ours .chip { margin-top: auto; align-self: flex-start; font-family: var(--font-mono); font-size: 17px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bg); background: var(--lime); padding: 6px 12px; }
+.box.out { border-color: var(--chalk); }
+.link { display: flex; align-items: center; }
+.link i { display: block; height: 3px; width: 100%; background: var(--lime); transform-origin: left; transform: scaleX(0); }
+.slide.visible .link i { transition: transform 0.5s var(--ease); transform: scaleX(1); }
+.report { position: absolute; left: var(--pad); right: var(--pad); top: 810px; display: flex; align-items: center; gap: 24px; }
+.report .lbl { color: var(--soft); white-space: nowrap; }
+.rule { position: absolute; left: var(--pad); top: 900px; font-family: var(--font-mono); font-size: 22px; color: var(--lime); }
+
+/* ===========================================
+   SLIDE 6: END
+   =========================================== */
+.end .state { position: absolute; left: var(--pad); top: 210px; width: 1100px; font-size: 128px; line-height: 1.02; font-weight: 800; letter-spacing: -0.035em; }
+.end .state > span { display: block; }
+.end .state .dim { color: var(--soft); }
+.end .schem { position: absolute; left: 1250px; top: 100px; }
+.big-labels .n .t { font-size: 32px; }
+.big-labels .hub .t { font-size: 32px; }
+.big-labels .hub .s { font-size: 24px; }
+.cols { position: absolute; left: var(--pad); right: var(--pad); top: 690px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; }
+.col { border-top: 2px solid var(--line); padding-top: 24px; }
+.col .lbl { color: var(--lime); }
+.col h3 { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; margin: 14px 0 12px; }
+.col .note { width: 480px; }
+
+/* ===========================================
+   ENTRANCE ANIMATIONS (replay each time a slide becomes .visible)
+   =========================================== */
+.reveal { opacity: 0; transform: translateY(36px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.d1 { transition-delay: 0.08s; animation-delay: 0.08s; } .d2 { transition-delay: 0.24s; animation-delay: 0.24s; }
+.d3 { transition-delay: 0.40s; animation-delay: 0.40s; } .d4 { transition-delay: 0.56s; animation-delay: 0.56s; }
+.d5 { transition-delay: 0.72s; animation-delay: 0.72s; } .d6 { transition-delay: 0.88s; animation-delay: 0.88s; }
+.d7 { transition-delay: 1.04s; animation-delay: 1.04s; } .d8 { transition-delay: 1.20s; animation-delay: 1.20s; }
+.d9 { transition-delay: 1.40s; animation-delay: 1.40s; } .d10 { transition-delay: 1.70s; animation-delay: 1.70s; }
+.d11 { transition-delay: 2.00s; animation-delay: 2.00s; }
+
+/* ===========================================
+   PRESENTATION CHROME (outside the slide stage)
+   =========================================== */
+.progress { position: fixed; left: 0; bottom: 0; height: 4px; width: 100%; z-index: 999; }
+.progress span { display: block; height: 100%; width: 0; background: var(--lime); transition: width 0.5s var(--ease); }
+.deck-controls { bottom: 14px; display: flex; gap: 8px; } /* centred: the footer's middle is empty */
+.deck-controls button { width: 40px; height: 40px; font: 600 18px var(--font-mono); color: var(--chalk); background: rgba(15, 30, 50, 0.85); border: 1px solid var(--line); cursor: pointer; opacity: 0.55; transition: opacity 0.2s ease; }
+.deck-controls button:hover, .deck-controls button:focus-visible { opacity: 1; border-color: var(--lime); }
+
+/* ===========================================
+   INLINE EDITING (press E, or hover the top-left corner)
+   =========================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; font: 600 14px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--bg); background: var(--lime); border: 0; padding: 10px 14px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(198, 244, 50, 0.6); outline-offset: 6px; cursor: text; }
+body.editing [contenteditable="true"]:focus { outline-style: solid; }
+
+/* ===========================================
+   SKILL-STORY ADDITIONS
+   =========================================== */
+/* Cover: two short lines */
+.cover h1 { top: 280px; }
+.cover .lead { top: 540px; }
+
+/* Slide 3: what a skill is, under the pipeline */
+.flow .explain { position: absolute; left: var(--pad); top: 800px; width: 1664px; }
+.flow .explain b { color: var(--chalk); font-weight: 600; }
+
+/* Slide 4: inside the skill, five steps */
+.inside .title { position: absolute; left: var(--pad); top: 190px; width: 1664px; }
+.steps { position: absolute; left: var(--pad); right: var(--pad); top: 410px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 36px; }
+.step { border-top: 2px solid var(--line); padding-top: 24px; display: flex; flex-direction: column; }
+.step.key { border-top-color: var(--lime); }
+.step h3 { font-size: 42px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; margin: 14px 0 12px; }
+.step .note { font-size: 26px; }
+.step .chip { margin-top: 18px; align-self: flex-start; font-family: var(--font-mono); font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bg); background: var(--lime); padding: 6px 10px; }
+.rules { position: absolute; left: var(--pad); right: var(--pad); top: 850px; display: flex; align-items: center; gap: 24px; }
+.rules .lbl { color: var(--soft); white-space: nowrap; }
+
+/* Slide 5: the skill, command line under the title */
+.inside .cmdline { position: absolute; left: var(--pad); top: 305px; width: 1664px; }
+.inside .cmdline .mono { color: var(--lime); font-size: 30px; }
+
+/* Slide 4: our own MCP server */
+.build .title { top: 180px; }
+.build .lead { top: 385px; width: 1664px; font-family: var(--font-mono); font-size: 24px; color: var(--soft); }
+.build .arch { top: 470px; }
+
+/* Slide 6: what you get */
+.end .state { top: 190px; width: 1664px; font-size: 96px; }
+.end .report { top: 460px; }
+.end .alsolbl { position: absolute; left: var(--pad); top: 600px; }
+.end .cols { top: 650px; }
+</style>
+</head>
+<body>
+<div class="edit-hotzone" aria-hidden="true"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">Edit · E</button>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage" aria-live="polite">
+
+  <!-- ===========================================
+       SLIDE 1: COVER
+       Notes: "Today: a skill we built that takes a Jira ticket on our legacy code and hands
+       back a change plan: what to change, where, and what could break. One command."
+       =========================================== -->
+  <section class="slide cover active visible" aria-label="Slide 1: cover">
+    <p class="eyebrow reveal d1">Engineering Tech Talk · Legacy code analysis</p>
+    <h1 class="reveal d2">Ticket in.<br><span class="nowrap"><span class="hl">Change plan out.</span></span></h1>
+    <p class="lead reveal d3">An AI skill that reads the Jira ticket, the Confluence docs and our legacy code on Bitbucket, then tells you what needs to change, where, and what could break.</p>
+    <svg class="schem" width="760" height="760" viewBox="0 0 760 760" aria-label="The skill in the centre, connected to Jira for the what, Confluence for the why, and Bitbucket for the where">
+      <path class="built d5" pathLength="1" d="M380 380 L160 150" />
+      <path class="built d7" pathLength="1" d="M380 380 L600 150" />
+      <path class="built d9" pathLength="1" d="M380 380 L380 620" />
+      <g class="hub"><circle cx="380" cy="380" r="86" style="stroke:#C6F432" /><text class="t" x="380" y="372" text-anchor="middle">skill</text><text class="s" x="380" y="402" text-anchor="middle">/analyze</text></g>
+      <g class="n"><rect x="40" y="70" width="240" height="96" rx="10" /><text class="t" x="160" y="114" text-anchor="middle">Jira</text><text class="s" x="160" y="144" text-anchor="middle">the what</text></g>
+      <g class="n"><rect x="480" y="70" width="240" height="96" rx="10" /><text class="t" x="600" y="114" text-anchor="middle">Confluence</text><text class="s" x="600" y="144" text-anchor="middle">the why</text></g>
+      <g class="n"><rect x="250" y="600" width="260" height="96" rx="10" /><text class="t" x="380" y="644" text-anchor="middle">Bitbucket</text><text class="s" x="380" y="674" text-anchor="middle">the where</text></g>
+    </svg>
+    <div class="foot reveal d3"><span>December 2026</span><span>01 / 06</span></div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 2: THE PROBLEM
+       Notes: On legacy code every ticket needs three things: what to build (Jira), why it
+       works the way it does (Confluence), and where to change it (Bitbucket). Today a
+       person connects those three by hand, for every single ticket.
+       =========================================== -->
+  <section class="slide problem" aria-label="Slide 2: the problem">
+    <p class="eyebrow reveal d1">01 / The problem</p>
+    <h2 class="title reveal d2">Every ticket starts<br><span class="hl">with a treasure hunt.</span></h2>
+    <p class="lead reveal d3">On legacy code, before anyone writes a line, someone stitches three places together by hand.</p>
+    <svg class="diagram" width="1664" height="380" viewBox="0 0 1664 380" aria-label="Jira, Confluence and Bitbucket each connected by hand to a developer">
+      <g class="n reveal d4"><rect x="0" y="0" width="460" height="130" rx="10" /><text class="t" x="32" y="56" style="font-size:30px">Jira</text><text class="s" x="32" y="96" style="font-size:20px">the what · ticket and criteria</text></g>
+      <g class="n reveal d5"><rect x="602" y="0" width="460" height="130" rx="10" /><text class="t" x="634" y="56" style="font-size:30px">Confluence</text><text class="s" x="634" y="96" style="font-size:20px">the why · docs and business rules</text></g>
+      <g class="n reveal d6"><rect x="1204" y="0" width="460" height="130" rx="10" /><text class="t" x="1236" y="56" style="font-size:30px">Bitbucket</text><text class="s" x="1236" y="96" style="font-size:20px">the where · years of legacy code</text></g>
+      <g class="reveal d7">
+        <path class="hand" d="M230 130 C230 230, 700 240, 760 286" />
+        <path class="hand" d="M832 130 L832 270" />
+        <path class="hand" d="M1434 130 C1434 230, 964 240, 904 286" />
+        <rect x="712" y="270" width="240" height="72" rx="36" fill="#0F1E32" stroke="#9FB3C8" stroke-width="2" />
+        <text x="832" y="315" text-anchor="middle" fill="#E8EEF2" font-size="22">developer</text>
+        <text x="990" y="315" fill="#FF8A65" font-size="20">by hand · every ticket</text>
+      </g>
+    </svg>
+    <div class="foot"><span>Ticket in. <b>Change plan out.</b></span><span>02 / 06</span></div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 3: THE MISSING LINK
+       Notes: Our first idea was simple: let the AI do the hunt. Jira and Confluence already
+       had official MCPs, so the AI could read the ticket and the docs. But Bitbucket, where
+       all our legacy code lives, had no official MCP for us. That was the missing link.
+       =========================================== -->
+  <section class="slide gapslide" aria-label="Slide 3: the missing link">
+    <p class="eyebrow reveal d1">02 / The missing link</p>
+    <h2 class="state">
+      <span class="dim reveal d2">AI could read the ticket.</span>
+      <span class="reveal d4">It couldn’t read the code.</span>
+    </h2>
+    <p class="warnnote reveal d6">Jira and Confluence have official MCPs. Bitbucket, where our legacy code lives, had none for us.</p>
+    <svg class="schem" width="760" height="760" viewBox="0 0 760 760" aria-label="The AI connects to Jira and Confluence through official MCPs, but the link to Bitbucket is missing: no official MCP">
+      <path class="ok" d="M380 380 L160 150" />
+      <path class="ok" d="M380 380 L600 150" />
+      <path class="gap" d="M380 466 L380 600" />
+      <g class="hub"><circle cx="380" cy="380" r="86" /><text class="t" x="380" y="372" text-anchor="middle">AI</text><text class="s" x="380" y="402" text-anchor="middle">assistant</text></g>
+      <g class="n"><rect x="40" y="70" width="240" height="96" rx="10" /><text class="t" x="160" y="114" text-anchor="middle">Jira</text><text class="s" x="160" y="144" text-anchor="middle">official MCP</text></g>
+      <g class="n"><rect x="480" y="70" width="240" height="96" rx="10" /><text class="t" x="600" y="114" text-anchor="middle">Confluence</text><text class="s" x="600" y="144" text-anchor="middle">official MCP</text></g>
+      <g class="n warn"><rect x="250" y="600" width="260" height="96" rx="10" /><text class="t" x="380" y="644" text-anchor="middle">Bitbucket</text><text class="s" x="380" y="674" text-anchor="middle">legacy code</text></g>
+      <text class="warn-text pop d7" x="398" y="524">missing link</text>
+      <text class="warn-text pop d8" x="398" y="552">no official MCP</text>
+    </svg>
+    <div class="foot"><span>Ticket in. <b>Change plan out.</b></span><span>03 / 06</span></div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 4: OUR OWN CUSTOM MCP SERVER
+       Notes: So we came up with our own custom MCP server, written in Python. It sits
+       between the AI and our Bitbucket repos and gives the AI a few focused tools.
+       Edit the three tool rows to match what your server actually exposes.
+       =========================================== -->
+  <section class="slide build" aria-label="Slide 4: our own custom MCP server">
+    <p class="eyebrow reveal d1">03 / Our own MCP server</p>
+    <h2 class="title reveal d2">So we built our own<br><span class="hl">custom MCP server.</span></h2>
+    <p class="lead reveal d3">Written in Python. It plugs Bitbucket in the same way the official MCPs plug in Jira and Confluence.</p>
+    <svg class="arch" width="1664" height="440" viewBox="0 0 1664 440" aria-label="The AI talks to our custom Python MCP server, which reads our Bitbucket repos. The server offers three tools: search code, read files and check history.">
+      <g class="hub reveal d4"><circle cx="110" cy="220" r="100" /><text class="t" x="110" y="214" text-anchor="middle">AI</text><text class="s" x="110" y="244" text-anchor="middle">assistant</text></g>
+      <path class="built d6" pathLength="1" d="M210 220 L470 220" />
+      <text class="lime-text pop d7" x="250" y="204">MCP</text>
+      <g class="reveal d5">
+        <rect x="470" y="0" width="760" height="440" rx="12" fill="#0F1E32" stroke="#C6F432" stroke-width="2" />
+        <text x="502" y="48" fill="#C6F432" font-size="20" letter-spacing="2">OUR CUSTOM MCP SERVER · PYTHON</text>
+        <line x1="470" y1="76" x2="1230" y2="76" stroke="#2A4260" stroke-width="2" />
+        <g class="tool"><text class="t" x="502" y="136">Search code</text><text class="s" x="502" y="170">Where does this error, endpoint or class live?</text></g>
+        <line x1="502" y1="198" x2="1198" y2="198" stroke="#2A4260" stroke-width="1" />
+        <g class="tool"><text class="t" x="502" y="256">Read files</text><text class="s" x="502" y="290">Open what it found, follow it to callers and tests.</text></g>
+        <line x1="502" y1="318" x2="1198" y2="318" stroke="#2A4260" stroke-width="1" />
+        <g class="tool"><text class="t" x="502" y="376">Check history</text><text class="s" x="502" y="410">Which commits and pull requests touched it?</text></g>
+      </g>
+      <path class="built d8" pathLength="1" d="M1230 220 L1400 220" />
+      <g class="reveal d6">
+        <rect x="1424" y="150" width="240" height="150" rx="10" fill="#0F1E32" stroke="#2A4260" stroke-width="2" />
+        <rect x="1412" y="138" width="240" height="150" rx="10" fill="#0F1E32" stroke="#2A4260" stroke-width="2" />
+        <rect x="1400" y="126" width="240" height="150" rx="10" fill="#0F1E32" stroke="#C6F432" stroke-width="2" />
+        <text x="1520" y="196" text-anchor="middle" fill="#E8EEF2" font-size="26">Bitbucket</text>
+        <text x="1520" y="230" text-anchor="middle" fill="#9FB3C8" font-size="19">legacy repos</text>
+      </g>
+    </svg>
+    <div class="foot"><span>Ticket in. <b>Change plan out.</b></span><span>04 / 06</span></div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 5: THE SKILL
+       Notes: With all three sources reachable, we wrote the skill: a written playbook the AI
+       follows. You type /analyze and a ticket number, and it runs the same five steps every
+       time. The clever part is step 2: exact strings like error messages and endpoints find
+       code fastest, and old commit messages often carry the linked ticket keys.
+       =========================================== -->
+  <section class="slide inside" aria-label="Slide 5: the skill">
+    <p class="eyebrow reveal d1">04 / The skill</p>
+    <h2 class="title reveal d2">One command <span class="hl inline">does the hunt.</span></h2>
+    <p class="lead cmdline reveal d3"><span class="mono">/analyze PROJ-1234</span> runs a written playbook: the same five steps, every ticket.</p>
+    <div class="steps">
+      <div class="step reveal d3"><p class="lbl">01</p><h3>Read the ticket</h3><p class="note">Jira for the ask and criteria. Confluence for the design and rules behind it.</p></div>
+      <div class="step key reveal d4"><p class="lbl">02</p><h3>Find the clues</h3><p class="note">Exact strings first: error messages, endpoints, UI text. Then class names and ticket keys.</p></div>
+      <div class="step reveal d5"><p class="lbl">03</p><h3>Find the code</h3><p class="note">Search the repos, check commits that mention linked tickets, follow callers and tests.</p><p class="chip">Our custom MCP</p></div>
+      <div class="step reveal d6"><p class="lbl">04</p><h3>Write the plan</h3><p class="note">Files and confidence, impact map, tests, risks, questions for the PO.</p></div>
+      <div class="step reveal d7"><p class="lbl">05</p><h3>Ask first</h3><p class="note">Nothing goes to Jira until you say yes.</p></div>
+    </div>
+    <div class="rules reveal d8">
+      <p class="lbl">Ground rules</p>
+      <div class="tags"><span class="tag">Read-only</span><span class="tag">File and line evidence for every claim</span><span class="tag">No secrets in the report</span></div>
+    </div>
+    <div class="foot"><span>Ticket in. <b>Change plan out.</b></span><span>05 / 06</span></div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 6: WHAT YOU GET
+       Notes: Every run gives the same shape of report. And because it is a skill, we can
+       keep teaching it: sprint mode, backtest against real pull requests, and posting the
+       analysis back to Jira. Then open for questions.
+       =========================================== -->
+  <section class="slide end" aria-label="Slide 6: what you get">
+    <p class="eyebrow reveal d1">05 / What you get</p>
+    <h2 class="state">
+      <span class="dim reveal d2">Legacy code,</span>
+      <span class="reveal d3"><span class="hl">explained on demand.</span></span>
+    </h2>
+    <div class="report reveal d4">
+      <p class="lbl">In every report</p>
+      <div class="tags"><span class="tag">Files to change</span><span class="tag">Confidence</span><span class="tag">Impact map</span><span class="tag">Tests</span><span class="tag">Risks</span><span class="tag">Questions for the PO</span><span class="tag">Size</span></div>
+    </div>
+    <p class="lbl alsolbl reveal d5">Also in the skill</p>
+    <div class="cols">
+      <div class="col reveal d5"><p class="lbl">01</p><h3>Sprint mode</h3><p class="note">Flags tickets in a sprint that will touch the same files.</p></div>
+      <div class="col reveal d6"><p class="lbl">02</p><h3>Backtest</h3><p class="note">Runs on a finished ticket and scores itself against the real pull request.</p></div>
+      <div class="col reveal d7"><p class="lbl">03</p><h3>Jira write-back</h3><p class="note">Posts the analysis on the ticket, only after you say yes.</p></div>
+    </div>
+    <div class="foot reveal d8"><span>Engineering Tech Talk · December 2026</span><span><b>Questions?</b></span></div>
+  </section>
+
+</main>
+</div>
+<div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+<nav class="deck-controls" aria-label="Slide navigation">
+  <button id="navPrev" aria-label="Previous slide">&larr;</button>
+  <button id="navNext" aria-label="Next slide">&rarr;</button>
+</nav>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Arrows / Space / PageUp / PageDown / Home / End, swipe, mouse wheel.
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.stage = document.getElementById('deckStage');
+        this.bar = document.getElementById('progressBar');
+        this.current = 0;
+        this.wheelLock = false;
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.setupWheelNav();
+        this.setupClickNav();
+        const fromHash = parseInt((location.hash.match(/slide-(\d+)/) || [])[1], 10);
+        this.show(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+    }
+
+    /* Scale the 1920x1080 stage as a whole to fit the window (letterbox, never reflow) */
+    setupStageScale() {
+        const fit = () => {
+            const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * f) / 2;
+            const y = (window.innerHeight - 1080 * f) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+        };
+        fit();
+        window.addEventListener('resize', fit);
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (e.target.isContentEditable) return; // typing in edit mode
+            const next = ['ArrowRight', 'ArrowDown', ' ', 'PageDown'];
+            const prev = ['ArrowLeft', 'ArrowUp', 'PageUp'];
+            if (next.includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+            else if (prev.includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+            else if (e.key === 'Home') this.show(0);
+            else if (e.key === 'End') this.show(this.slides.length - 1);
+        });
+    }
+
+    setupTouchNav() {
+        let startX = null;
+        document.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            if (startX === null || document.body.classList.contains('editing')) return;
+            const dx = e.changedTouches[0].clientX - startX;
+            if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1));
+            startX = null;
+        });
+    }
+
+    setupWheelNav() {
+        document.addEventListener('wheel', (e) => {
+            if (this.wheelLock || Math.abs(e.deltaY) < 30 || document.body.classList.contains('editing')) return;
+            this.wheelLock = true;
+            setTimeout(() => { this.wheelLock = false; }, 700);
+            this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+        }, { passive: true });
+    }
+
+    /* Click or tap: right two-thirds of the window = next, left third = back.
+       Also the on-screen arrow buttons at the bottom right. */
+    setupClickNav() {
+        document.getElementById('navPrev').addEventListener('click', (e) => { e.stopPropagation(); this.show(this.current - 1); });
+        document.getElementById('navNext').addEventListener('click', (e) => { e.stopPropagation(); this.show(this.current + 1); });
+        document.addEventListener('click', (e) => {
+            if (document.body.classList.contains('editing')) return;
+            if (e.target.closest('.edit-hotzone, .edit-toggle, .deck-controls, a, button')) return;
+            this.show(this.current + (e.clientX < window.innerWidth / 3 ? -1 : 1));
+        });
+    }
+
+    show(index) {
+        this.current = Math.max(0, Math.min(index, this.slides.length - 1));
+        this.slides.forEach((s, i) => {
+            s.classList.toggle('active', i === this.current);
+            s.classList.toggle('visible', i === this.current);
+            s.setAttribute('aria-hidden', i === this.current ? 'false' : 'true');
+        });
+        this.bar.style.width = ((this.current + 1) / this.slides.length * 100) + '%';
+        // Keep #slide-N in the address bar where allowed. Sandboxed previews (chat apps,
+        // embedded viewers) block this, so failure is ignored instead of breaking navigation.
+        try { history.replaceState(null, '', '#slide-' + (this.current + 1)); } catch (e) { /* not allowed here */ }
+    }
+}
+
+/* ===========================================
+   INLINE EDITOR
+   E or the top-left corner toggles edit mode. Edits auto-save in this browser;
+   Ctrl/Cmd+S downloads a copy of the deck with your edits baked in.
+   (Text inside the diagrams is SVG: edit it in the HTML file.)
+   =========================================== */
+class InlineEditor {
+    constructor() {
+        this.isActive = false;
+        this.key = 'deck-edits:' + location.pathname;
+        this.targets = Array.from(document.querySelectorAll(
+            '.slide h1, .slide h2, .slide h3, .slide p, .slide .tag, .foot span'
+        )).filter(el => !el.querySelector('p, h1, h2, h3'));
+        this.restore();
+        document.addEventListener('input', () => this.save());
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); this.download(); }
+        });
+    }
+    toggle() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        this.targets.forEach(el => el.setAttribute('contenteditable', this.isActive ? 'true' : 'false'));
+    }
+    save() {
+        try { localStorage.setItem(this.key, JSON.stringify(this.targets.map(el => el.innerHTML))); } catch (e) { /* storage unavailable */ }
+    }
+    restore() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(this.key) || 'null');
+            if (Array.isArray(saved) && saved.length === this.targets.length) saved.forEach((h, i) => { this.targets[i].innerHTML = h; });
+        } catch (e) { /* storage unavailable */ }
+    }
+    download() {
+        const doc = document.documentElement.cloneNode(true);
+        doc.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+        doc.querySelector('body').classList.remove('editing');
+        const blob = new Blob(['<!DOCTYPE html>\n' + doc.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = (location.pathname.split('/').pop() || 'deck.html');
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+}
+
+const deck = new SlidePresentation();
+const editor = new InlineEditor();
+
+/* Edit toggle: button click, hotzone hover with a 400ms grace period, hotzone click, E key */
+const hotzone = document.querySelector('.edit-hotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggle());
+hotzone.addEventListener('click', () => editor.toggle());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable && !e.ctrlKey && !e.metaKey) editor.toggle();
+});
+</script>
+</body>
+</html>
